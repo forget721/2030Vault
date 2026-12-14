@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0 auto;padding:12px;max-width:760px;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
 h2{margin:.2em 0}h3{margin:.2em 0 .5em}.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin:10px 0}
 button,select,input,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;margin:2px 0}
-button{cursor:pointer;background:var(--ac);color:#fff;border:0}button.g{background:var(--bg);color:var(--fg);border:1px solid var(--bd)}button.on{outline:2px solid var(--fg)}
+button{cursor:pointer;background:var(--ac);color:#fff;border:0}button:disabled{opacity:.55;cursor:not-allowed}button.g{background:var(--bg);color:var(--fg);border:1px solid var(--bd)}button.on{outline:2px solid var(--fg)}
 input,textarea,select{width:100%}textarea{min-height:70px;font:12px monospace;word-break:break-all}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.row>*{width:auto}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px}.kv b{color:var(--mut);font-weight:500}.kv span{word-break:break-all;text-align:right}
 .tag{padding:3px 9px;border-radius:99px;background:var(--card);border:1px solid var(--bd);font-size:13px}.bad{color:var(--bad)}.ok{color:var(--ok)}
@@ -19,7 +19,7 @@ input,textarea,select{width:100%}textarea{min-height:70px;font:12px monospace;wo
 <section id="on">
  <div class="card"><h3>Hợp đồng</h3><div class="row"><input id="ad" placeholder="Địa chỉ hợp đồng 0x..." style="flex:1;min-width:230px"><button id="sv">Lưu & tải</button></div></div>
  <div class="card"><h3>Tài sản</h3><div id="info" class="kv"><small>Kết nối ví và nhập địa chỉ hợp đồng để xem.</small></div><div class="row"><button id="rf" class="g">Làm mới</button></div></div>
- <div class="card"><h3>Rút 1 phần</h3><small>Tạo yêu cầu (nonce tuần tự lấy từ hợp đồng, hết hạn sau 1 giờ) → ví offline ký → dán/quét chữ ký → gửi giao dịch.</small><div class="row"><button id="bR">Tạo yêu cầu rút</button></div></div>
+ <div class="card"><h3>Rút 1 phần</h3><small>Tạo yêu cầu (nonce tuần tự lấy từ hợp đồng, hết hạn sau 1 giờ) → ví offline ký → dán/quét chữ ký → gửi giao dịch.</small><div id="wcd"><small>Đang chờ trạng thái hợp đồng</small></div><div class="row"><button id="bR" disabled>Tạo yêu cầu rút</button></div></div>
  <div class="card"><h3>Quản trị</h3><small>Chỉ ví owner gọi được. Hàm cần chữ ký sẽ mở khung "Yêu cầu ký" bên dưới.</small>
   <details><summary>Số phần / khung giờ / đồng bộ</summary><div class="row"><input id="tp" type="number" placeholder="Số phần mới" style="width:140px"><button id="aTp" class="g">Đặt số phần</button></div><div class="row"><input id="h1" type="number" placeholder="Giờ bắt đầu" style="width:130px"><input id="h2" type="number" placeholder="Giờ kết thúc" style="width:130px"><button id="aWi" class="g">Đặt khung giờ</button></div><div class="row"><button id="aSy" class="g">Đồng bộ phần (syncParts)</button></div></details>
   <details><summary>Cứu token / BNB gửi nhầm</summary><input id="rt1" placeholder="Địa chỉ token (khác token quản lý)"><input id="rt2" placeholder="Ví nhận"><input id="rt3" placeholder="Số lượng"><div class="row"><button id="aRt" class="g">Rút token</button><button id="aRb" class="g">Rút BNB</button></div></details>
@@ -36,14 +36,15 @@ input,textarea,select{width:100%}textarea{min-height:70px;font:12px monospace;wo
   <div id="sg" class="hide"><select id="sw"><option value="l">Ví lưu trên máy này (mã hóa bằng mật khẩu)</option><option value="w">Ví đang kết nối trong dapp</option></select>
    <div id="lw"><select id="ws"></select><input id="pw" type="password" placeholder="Mật khẩu ví"></div><div class="row"><button id="bG">Ký</button></div>
    <textarea id="out" readonly></textarea><div class="row"><button id="cO" class="g">Sao chép</button></div><div id="oq" class="qr"></div></div></div>
- <div class="card"><h3>Ví ký lưu trên máy</h3><small>Khóa được mã hóa bằng mật khẩu (PBKDF2 + AES-GCM) và lưu trong trình duyệt này. Xóa dữ liệu trình duyệt là mất ví nếu chưa chép cụm từ khôi phục.</small>
+ <div class="card"><h3>Ví ký lưu trên máy</h3><small>Khóa được mã hóa bằng mật khẩu (PBKDF2 + AES-GCM) và lưu trong trình duyệt này. Hãy dùng Backup để sao lưu trước khi xóa dữ liệu trình duyệt.</small>
   <div id="wl"></div>
-  <div class="row"><button id="bN" class="g">Tạo ví mới</button><button id="bI" class="g">Nhập ví có sẵn</button><button id="bSh" class="g">Hiện cụm từ</button><button id="bD" class="g">Xóa ví</button><button id="bX" class="g">Xuất/nhập sao lưu</button></div>
-  <div id="nw" class="hide"><div id="wn" class="bad"></div><textarea id="imp" class="hide" placeholder="Khóa riêng 0x... hoặc 12/24 từ khôi phục"></textarea>
+  <div class="row"><button id="bN" class="g">Tạo ví mới</button><button id="bI" class="g">Nhập ví có sẵn</button><button id="bB" class="g">Backup</button><button id="bD" class="g">Xóa ví</button></div>
+  <div id="nw" class="hide"><div id="wn" class="bad"></div><textarea id="imp" class="hide" placeholder="Backup mã hóa dạng JSON hoặc private key 0x..."></textarea>
+   <div id="importTools" class="row hide"><button id="bScanBackup" class="g">Quét QR backup</button></div>
    <input id="p1" type="password" placeholder="Mật khẩu (≥ 8 ký tự)"><input id="p2" type="password" placeholder="Nhập lại mật khẩu">
    <label id="owl" class="hide"><input id="ow" type="checkbox" style="width:auto"> Tôi hiểu ví mới KHÔNG xóa ví cũ, nhưng nếu cosigner của hợp đồng là ví cũ thì ví mới sẽ không ký được.</label>
    <div class="row"><button id="bOk">Xác nhận</button></div></div>
-  <pre id="mn" class="bad" style="white-space:pre-wrap"></pre><textarea id="bk" class="hide" placeholder="Bản sao lưu (đã mã hóa). Dán để nhập, rồi bấm Nhập."></textarea><button id="bIb" class="hide g">Nhập bản sao lưu</button></div>
+  <div id="backupPanel" class="hide"><small>Chọn ví ở danh sách phía trên. Backup mã hóa có thể quét QR; khóa riêng chỉ hiện bằng chữ.</small><div class="row"><button id="bShowEnc" class="g">Hiện backup mã hóa + QR</button><button id="bShowKey" class="g">Hiện khóa chính xác</button></div><textarea id="backupOutput" readonly placeholder="Nội dung backup chỉ hiện sau khi xác nhận."></textarea><div id="backupQr" class="qr"></div></div></div>
 </section>
 <p><small id="ft"></small></p>
 <dialog id="sc"><video id="vd" playsinline muted></video><input id="fi" type="file" accept="image/*"><div class="row"><button id="sx" class="g">Đóng</button></div></dialog>
@@ -12468,6 +12469,11 @@ const er=e=>{const m=e.reason||e.shortMessage||e.message||String(e);for(const k 
 let mt;function say(t,c){const m=$('msg');m.textContent=t;m.className=c||'';m.style.display='block';clearTimeout(mt);mt=setTimeout(()=>m.style.display='none',c=='bad'?15000:6000)}
 const wallets=()=>JSON.parse(LS.fcvw||'[]'),saveW=a=>LS.fcvw=JSON.stringify(a);
 const vn=t=>new Date(Number(t)*1000).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+const VN_OFFSET=7*3600*1000;
+function vnMidnightMs(now){const d=new Date(now*1000+VN_OFFSET);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-VN_OFFSET}
+function nextWindowStart(now,hour){const base=vnMidnightMs(now)+VN_OFFSET;for(let i=0;i<8;i++){const day=new Date(base+i*86400000),wd=day.getUTCDay(),t=(base+i*86400000+hour*3600000-VN_OFFSET)/1000;if(wd>=1&&wd<=5&&t>now)return t}return now+7*86400}
+function windowEnd(now,hour){return(vnMidnightMs(now)+hour*3600000)/1000}
+function countdownText(seconds){const d=Math.floor(seconds/86400),h=Math.floor(seconds%86400/3600),m=Math.floor(seconds%3600/60),s=seconds%60;return(d?d+' ngày ':'')+[h,m,s].map(x=>String(x).padStart(2,'0')).join(':')}
 function qr(el,t){const q=qrcode(0,'L');q.addData(t);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}
 const cp=t=>navigator.clipboard.writeText(t).then(()=>say('Đã sao chép','ok'),()=>say('Không sao chép được, hãy bôi đen và copy tay','bad'));
 function kv(el,rows){el.innerHTML=rows.map(r=>'<b>'+r[0]+'</b><span>'+r[1]+'</span>').join('')}
@@ -12478,12 +12484,19 @@ async function conn(){if(!window.ethereum)return say('Không thấy ví. Hãy m�
  $('net').textContent=(NETS[S.chain]||'Mạng lạ')+' ('+S.chain+') · '+S.acct.slice(0,6)+'…'+S.acct.slice(-4);$('bC').textContent='Đã kết nối';if(S.mode=='on')load()}catch(e){say(er(e),'bad')}}
 if(window.ethereum){window.ethereum.on&&window.ethereum.on('chainChanged',()=>location.reload());window.ethereum.on&&window.ethereum.on('accountsChanged',()=>location.reload())}
 
-async function load(){if(!S.signer)return say('Hãy kết nối ví','bad');if(!ethers.isAddress(S.addr))return say('Nhập địa chỉ hợp đồng hợp lệ','bad');
+async function load(){if(!S.signer){$('bR').disabled=true;return say('Hãy kết nối ví','bad')}if(!ethers.isAddress(S.addr)){ $('bR').disabled=true;return say('Nhập địa chỉ hợp đồng hợp lệ','bad')}
  try{const c=new ethers.Contract(S.addr,ABI,S.prov);const[st,ow,co,tp,sh,eh,tk,nn,po]=await Promise.all([c.status(),c.owner(),c.cosigner(),c.totalParts(),c.startHour(),c.endHour(),c.token(),c.nextNonce(),c.pendingOwner()]);
- const t=new ethers.Contract(tk,ERC,S.prov);const[sy,dc]=await Promise.all([t.symbol(),t.decimals()]);S.i={st,ow,co,sy,nn,dc:Number(dc)};
+ const t=new ethers.Contract(tk,ERC,S.prov);const[sy,dc]=await Promise.all([t.symbol(),t.decimals()]);S.i={st,ow,co,sy,nn,dc:Number(dc),sh:Number(sh),eh:Number(eh),tp:Number(tp)};
  const f=x=>Number(ethers.formatUnits(x,dc)).toLocaleString('en-US',{maximumFractionDigits:6})+' '+sy;
- kv($('info'),[['Số dư thực tế',f(st[0])],['Số phần',tp],['Số phần còn lại (theo số dư)',st[1]],['Giá trị mỗi phần (theo số dư)',f(st[2])],['Sẽ rút nếu gọi bây giờ',f(st[3])],['Đang trong khung giờ mở',st[4]?'<b class=ok>Có</b>':'Không'],['Khung giờ (giờ VN, T2-T6)',sh+'h – '+eh+'h'],['Lần rút kế tiếp được',vn(st[5])],['Nonce kế tiếp',nn],['Owner đề xuất (chờ nhận)',po==ethers.ZeroAddress?'Không':po+(po==S.acct?' <b class=ok>(ví này, có thể nhận)</b>':'')],['Owner',ow+(ow==S.acct?' <b class=ok>(ví này)</b>':' <b class=bad>(khác ví đang kết nối)</b>')],['Cosigner',co]]);
- }catch(e){say('Không đọc được hợp đồng: kiểm tra đúng mạng và địa chỉ. '+er(e),'bad')}}
+ kv($('info'),[['Số dư thực tế',f(st[0])],['Số phần còn lại / Số phần gom',st[1]+' / '+tp],['Owner đề xuất (chờ nhận)',po==ethers.ZeroAddress?'Không':po+(po==S.acct?' <b class=ok>(ví này, có thể nhận)</b>':'')],['Owner',ow+(ow==S.acct?' <b class=ok>(ví này)</b>':' <b class=bad>(khác ví đang kết nối)</b>')],['Cosigner',co]]);
+ $('bR').textContent='Tạo yêu cầu rút '+f(st[3]);renderWithdraw();
+ }catch(e){clearInterval(S.wt);$('bR').disabled=true;$('wcd').textContent='Không thể kiểm tra trạng thái rút';say('Không đọc được hợp đồng: kiểm tra đúng mạng và địa chỉ. '+er(e),'bad')}}
+function renderWithdraw(){clearInterval(S.wt);const b=$('bR'),cd=$('wcd'),i=S.i;if(!i){b.disabled=true;cd.textContent='Kết nối ví và tải thông tin hợp đồng để kiểm tra';return}
+ const now=Math.floor(Date.now()/1000),next=Number(i.st[5]),owner=i.ow==S.acct,hasAmount=BigInt(i.st[3])>0n,open=Boolean(i.st[4]),unlocked=next<=now;
+ b.disabled=!(owner&&hasAmount&&open&&unlocked);
+ let label,target;if(open&&unlocked){label='Thời gian rút còn';target=windowEnd(now,i.eh)}else{label='Mở khóa sau';target=next>now?next:nextWindowStart(now,i.sh)}
+ if(!owner){cd.textContent='Ví đang kết nối không phải owner';return}if(!hasAmount){cd.textContent='Không còn tài sản để rút';return}
+ const tick=()=>{const left=target-Math.floor(Date.now()/1000);if(left<=0){clearInterval(S.wt);S.wt=null;load();return}cd.textContent=label+': '+countdownText(left)};tick();if(target>now)S.wt=setInterval(tick,1000)}
 
 const NAME={withdraw:'Rút 1 phần',proposeOwner:'Đề xuất owner mới',changeCosigner:'Đổi cosigner'},ct=x=>new ethers.Contract(S.addr,ABI,x||S.prov);
 const need=()=>{if(!S.signer||!S.i)throw Error('Hãy kết nối ví và tải thông tin hợp đồng trước');if(S.i.ow!=S.acct)throw Error('Ví đang kết nối không phải owner')};
@@ -12510,15 +12523,18 @@ async function doSign(){const q=S.oreq;if(!q)return say('Chưa đọc yêu cầu
  const g=await s.signTypedData(DOM(q.c,q.k),TYS[q.f],VAL(q)),o=JSON.stringify({t:'sig',v:1,f:q.f,c:q.c,k:q.k,n:q.n,d:q.d,g});$('out').value=o;qr($('oq'),o);$('pw').value='';say('Đã ký. Chuyển dữ liệu sang máy online.','ok')}catch(e){say(er(e),'bad')}}
 
 function rw(){const w=wallets(),a=LS.fcva;$('ws').innerHTML=w.map(x=>'<option value="'+x.id+'"'+(x.id==a?' selected':'')+'>'+x.address+'</option>').join('');$('wl').innerHTML=w.length?'<small>'+w.length+' ví đã lưu</small>':'<small class=bad>Chưa có ví nào</small>'}
-function nw(kind){S.kind=kind;$('nw').classList.remove('hide');$('imp').classList.toggle('hide',kind!='imp');const n=wallets().length;$('owl').classList.toggle('hide',!n);$('wn').textContent=n?'⚠ Đã có '+n+' ví. Ví mới sẽ thành ví đang dùng để ký; ví cũ vẫn được giữ trong danh sách.':''}
+function nw(kind){clearBackupReveal();$('backupPanel').classList.add('hide');S.kind=kind;$('nw').classList.remove('hide');$('imp').classList.toggle('hide',kind!='imp');$('importTools').classList.toggle('hide',kind!='imp');$('owl').classList.toggle('hide',!wallets().length);$('wn').textContent=wallets().length?'⚠ Đã có '+wallets().length+' ví. Ví mới sẽ thành ví đang dùng để ký; ví cũ vẫn được giữ trong danh sách.':'';if(kind=='imp')$('imp').placeholder='Backup mã hóa dạng JSON hoặc private key 0x...'}
 async function okW(){try{const pw=$('p1').value;if(pw.length<8||pw!=$('p2').value)throw Error('Mật khẩu tối thiểu 8 ký tự và phải trùng khớp');if(!crypto.subtle)throw Error('Trình duyệt không hỗ trợ mã hóa (cần HTTPS hoặc mở file cục bộ)');
  const ex=wallets();if(ex.length&&(!$('ow').checked||prompt('Bạn đã có '+ex.length+' ví. Gõ TAO MOI để thêm ví này (ví cũ vẫn được giữ).')!=='TAO MOI'))throw Error('Đã hủy, chưa lưu gì');
- let w,sec;if(S.kind=='new'){w=ethers.Wallet.createRandom();sec={m:w.mnemonic.phrase}}else{const v=$('imp').value.trim();if(v.includes(' ')){w=ethers.Wallet.fromPhrase(v);sec={m:v}}else{w=new ethers.Wallet(v.startsWith('0x')?v:'0x'+v);sec={k:w.privateKey}}}
- const r={id:String(Date.now()),address:w.address,at:new Date().toISOString(),enc:await enc(pw,JSON.stringify(sec))};if(ex.some(x=>x.address==r.address))throw Error('Ví này đã có trong danh sách');saveW([...ex,r]);LS.fcva=r.id;
- $('mn').textContent=S.kind=='new'?'GHI LẠI CỤM TỪ KHÔI PHỤC NÀY RA GIẤY (chỉ hiện một lần, có thể xem lại bằng mật khẩu):\n'+sec.m+'\nĐịa chỉ ví (đặt làm cosigner): '+w.address:'Đã nhập ví: '+w.address;
- $('nw').classList.add('hide');$('p1').value=$('p2').value=$('imp').value='';rw();say('Đã lưu ví','ok')}catch(e){say(er(e),'bad')}}
-async function showM(){try{const r=wallets().find(w=>w.id==$('ws').value);if(!r)throw Error('Chưa chọn ví');const p=prompt('Nhập mật khẩu để xem cụm từ khôi phục');if(!p)return;const x=JSON.parse(await dec(p,r.enc));$('mn').textContent=(x.m||'Ví nhập bằng khóa riêng, không có cụm từ.')+'\nĐịa chỉ: '+r.address}catch(e){say(er(e),'bad')}}
-function delW(){const r=wallets().find(w=>w.id==$('ws').value);if(!r)return;if(prompt('XÓA VÍ '+r.address+'\nChỉ xóa khi đã sao lưu. Gõ 6 ký tự cuối địa chỉ để xác nhận:')!==r.address.slice(-6))return say('Đã hủy','bad');saveW(wallets().filter(w=>w.id!=r.id));rw()}
+ if(S.kind=='new'){const w=ethers.Wallet.createRandom(),sec={m:w.mnemonic.phrase},r={id:String(Date.now()),address:w.address,at:new Date().toISOString(),enc:await enc(pw,JSON.stringify(sec))};saveW([...ex,r]);LS.fcva=r.id;say('Đã lưu ví mới: '+w.address+' · Hãy dùng Backup để sao lưu an toàn','ok')}
+ else{const v=$('imp').value.trim();if(!v)throw Error('Nhập khóa riêng hoặc backup mã hóa');if(v[0]=='['||v[0]=='{'){
+  let parsed;try{parsed=JSON.parse(v)}catch(e){throw Error('Nội dung backup JSON không hợp lệ')};const records=Array.isArray(parsed)?parsed:[parsed];if(!records.length||records.some(x=>!x||!ethers.isAddress(x.address)||!x.enc||!x.enc.salt||!x.enc.iv||!x.enc.ct||!x.enc.it))throw Error('Backup không đúng định dạng');const added=[];for(const [idx,x] of records.entries()){const sec=JSON.parse(await dec(pw,x.enc));const w=sec.m?ethers.Wallet.fromPhrase(sec.m):sec.k?new ethers.Wallet(sec.k):null;if(!w||w.address.toLowerCase()!=ethers.getAddress(x.address).toLowerCase())throw Error('Mật khẩu sai hoặc nội dung backup không khớp địa chỉ');if(!ex.some(y=>y.address.toLowerCase()==w.address.toLowerCase())&&!added.some(y=>y.address.toLowerCase()==w.address.toLowerCase()))added.push({...x,id:String(Date.now())+'-'+idx,address:w.address})}if(!added.length)throw Error('Ví trong backup đã có trong danh sách');saveW([...ex,...added]);LS.fcva=added[0].id;say('Đã nhập '+added.length+' ví từ backup mã hóa','ok')
+ }else{let w,sec;if(v.includes(' ')){w=ethers.Wallet.fromPhrase(v);sec={m:v}}else{w=new ethers.Wallet(v.startsWith('0x')?v:'0x'+v);sec={k:w.privateKey}}if(ex.some(x=>x.address.toLowerCase()==w.address.toLowerCase()))throw Error('Ví này đã có trong danh sách');const r={id:String(Date.now()),address:w.address,at:new Date().toISOString(),enc:await enc(pw,JSON.stringify(sec))};saveW([...ex,r]);LS.fcva=r.id;say('Đã nhập ví: '+w.address,'ok')}}
+ $('nw').classList.add('hide');$('p1').value=$('p2').value=$('imp').value='';rw()}catch(e){say(er(e),'bad')}}
+function clearBackupReveal(){$('backupOutput').value='';$('backupQr').innerHTML=''}
+async function showEncryptedBackup(){clearBackupReveal();if(!confirm('Hiện bản backup đã mã hóa? Nội dung này không chứa khóa riêng dạng rõ.'))return;const r=wallets().find(w=>w.id==$('ws').value);if(!r)return say('Chưa chọn ví','bad');const text=JSON.stringify([r]);$('backupOutput').value=text;try{qr($('backupQr'),text)}catch(e){say('Không tạo được QR; hãy sao chép nội dung backup','bad')}}
+async function showPrivateKey(){clearBackupReveal();if(!confirm('Khóa riêng sẽ hiển thị rõ trên màn hình. Không chia sẻ hoặc chụp lại màn hình. Tiếp tục?'))return;const r=wallets().find(w=>w.id==$('ws').value);if(!r)return say('Chưa chọn ví','bad');const p=prompt('Nhập mật khẩu ví để hiện khóa riêng');if(!p)return;try{const x=JSON.parse(await dec(p,r.enc)),key=x.k||ethers.Wallet.fromPhrase(x.m).privateKey;$('backupOutput').value=key}catch(e){say(er(e),'bad')}}
+function delW(){const r=wallets().find(w=>w.id==$('ws').value);if(!r)return;if(prompt('XÓA VÍ '+r.address+'\nChỉ xóa khi đã sao lưu. Gõ 6 ký tự cuối địa chỉ để xác nhận:')!==r.address.slice(-6))return say('Đã hủy','bad');clearBackupReveal();saveW(wallets().filter(w=>w.id!=r.id));rw()}
 
 function scan(cb){const d=$('sc'),v=$('vd');let on=true,st;const stop=()=>{on=false;st&&st.getTracks().forEach(x=>x.stop());d.close()};d.showModal();$('sx').onclick=stop;
  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),rd=(s,w,h)=>{cv.width=w;cv.height=h;cx.drawImage(s,0,0,w,h);return jsQR(cx.getImageData(0,0,w,h).data,w,h)};
@@ -12530,10 +12546,9 @@ $('bDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjec
 $('sv').onclick=()=>{const v=$('ad').value.trim();if(!ethers.isAddress(v))return say('Địa chỉ không hợp lệ','bad');S.addr=ethers.getAddress(v);LS.fcvc=S.addr;load()};$('rf').onclick=load;
 $('bR').onclick=()=>mkReq('withdraw');$('cR').onclick=()=>cp($('rt').value);$('qS').onclick=()=>scan(t=>{$('si').value=t;chkSig()});$('bV').onclick=chkSig;$('bS').onclick=send;
 $('bP').onclick=readReq;$('qR').onclick=()=>scan(t=>{$('ri').value=t;readReq()});$('bG').onclick=doSign;$('cO').onclick=()=>cp($('out').value);
-$('sw').onchange=()=>$('lw').classList.toggle('hide',$('sw').value=='w');$('ws').onchange=()=>LS.fcva=$('ws').value;
-$('bN').onclick=()=>nw('new');$('bI').onclick=()=>nw('imp');$('bOk').onclick=okW;$('bSh').onclick=showM;$('bD').onclick=delW;
-$('bX').onclick=()=>{$('bk').classList.toggle('hide');$('bIb').classList.toggle('hide');$('bk').value=JSON.stringify(wallets())};
-$('bIb').onclick=()=>{try{const a=JSON.parse($('bk').value),ex=wallets();if(!Array.isArray(a)||a.some(x=>!x.address||!x.enc))throw Error('Sai định dạng');saveW([...ex,...a.filter(x=>!ex.some(y=>y.address==x.address))]);rw();say('Đã nhập sao lưu','ok')}catch(e){say(er(e),'bad')}};
+$('sw').onchange=()=>$('lw').classList.toggle('hide',$('sw').value=='w');
+$('bN').onclick=()=>nw('new');$('bI').onclick=()=>nw('imp');$('bOk').onclick=okW;$('bD').onclick=delW;$('bB').onclick=()=>{clearBackupReveal();$('backupPanel').classList.toggle('hide')};$('bShowEnc').onclick=showEncryptedBackup;$('bShowKey').onclick=showPrivateKey;$('bScanBackup').onclick=()=>scan(t=>{$('imp').value=t});$('ws').onchange=()=>{LS.fcva=$('ws').value;clearBackupReveal()};
+
 $('aTp').onclick=()=>adm('setTotalParts',[BigInt($('tp').value||0)],'Đặt số phần = '+$('tp').value+'?\n(Còn vốn thì chỉ được tăng)');
 $('aWi').onclick=()=>adm('setWindow',[+$('h1').value,+$('h2').value],'Đặt khung giờ '+$('h1').value+'h–'+$('h2').value+'h (giờ VN)?');
 $('aSy').onclick=()=>adm('syncParts',[],'Tính lại số phần theo số dư?');
