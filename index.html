@@ -34,10 +34,11 @@ input,textarea,select{width:100%}textarea{min-height:70px;font:12px monospace;wo
   <textarea id="ri" placeholder="Dán yêu cầu ký..."></textarea><div class="row"><button id="qR" class="g">Quét QR yêu cầu</button><button id="bP">Đọc yêu cầu</button></div>
   <div id="rs" class="kv"></div>
   <div id="sg" class="hide"><select id="sw"><option value="l">Ví lưu trên máy này (mã hóa bằng mật khẩu)</option><option value="w">Ví đang kết nối trong dapp</option></select>
-   <div id="lw"><div class="row"><select id="ws"></select><button id="cWA" class="g">Copy địa chỉ</button></div><input id="pw" type="password" placeholder="Mật khẩu ví"></div><div class="row"><button id="bG">Ký</button></div>
+   <div id="lw"><input id="pw" type="password" placeholder="Mật khẩu ví"></div><div class="row"><button id="bG">Ký</button></div>
    <textarea id="out" readonly></textarea><div class="row"><button id="cO" class="g">Sao chép</button></div><div id="oq" class="qr"></div></div></div>
  <div class="card"><h3>Ví ký lưu trên máy</h3><small>Khóa được mã hóa bằng mật khẩu (PBKDF2 + AES-GCM) và lưu trong trình duyệt này. Hãy dùng Backup để sao lưu trước khi xóa dữ liệu trình duyệt.</small>
   <div id="wl"></div>
+  <div class="row"><select id="ws"></select><button id="cWA" class="g">Copy địa chỉ</button></div>
   <div class="row"><button id="bN" class="g">Tạo ví mới</button><button id="bI" class="g">Nhập ví có sẵn</button><button id="bB" class="g">Backup</button><button id="bD" class="g">Xóa ví</button></div>
   <div id="nw" class="hide"><div id="wn" class="bad"></div><textarea id="imp" class="hide" placeholder="Backup mã hóa dạng JSON hoặc private key 0x..."></textarea>
    <div id="importTools" class="row hide"><button id="bScanBackup" class="g">Quét QR backup</button></div>
