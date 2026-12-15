@@ -12470,6 +12470,7 @@ const ERC=["function symbol() view returns (string)","function decimals() view r
 const DEFAULT_NETWORKS=[{name:'BNB Smart Chain Mainnet',chainId:56,rpc:'https://bsc-dataseed.binance.org/',symbol:'BNB',explorer:'https://bscscan.com'},{name:'BNB Smart Chain Testnet',chainId:97,rpc:'https://data-seed-prebsc-1-s1.binance.org:8545/',symbol:'tBNB',explorer:'https://testnet.bscscan.com'}];
 const ER={'outside window':'Ngoài khung giờ mở','not weekday':'Hôm nay không phải thứ 2-6','already withdrawn today':'Hôm nay đã rút rồi','no balance':'Hợp đồng hết số dư','signature expired':'Chữ ký đã hết hạn','bad nonce':'Nonce không còn khớp (đã có thao tác ký khác dùng trước), hãy tạo yêu cầu mới','bad signature':'Chữ ký không hợp lệ'};
 const er=e=>{const m=e.reason||e.shortMessage||e.message||String(e);for(const k in ER)if(m.includes(k))return ER[k];return m.slice(0,220)};
+const sameAddress=(a,b)=>typeof a=='string'&&typeof b=='string'&&a.toLowerCase()==b.toLowerCase();
 let mt;function say(t,c){const m=$('msg');m.textContent=t;m.className=c||'';m.style.display='block';clearTimeout(mt);mt=setTimeout(()=>m.style.display='none',c=='bad'?15000:6000)}
 const wallets=()=>JSON.parse(LS.fcvw||'[]'),saveW=a=>LS.fcvw=JSON.stringify(a);
 const customNetworks=()=>JSON.parse(LS.fcvnets||'[]'),networks=()=>[...DEFAULT_NETWORKS,...customNetworks()];
@@ -12503,7 +12504,7 @@ async function load(){if(!S.prov){$('bR').disabled=true;return say('Chưa chọn
  try{const c=new ethers.Contract(S.addr,ABI,S.prov);const[st,ow,co,tp,sh,eh,tk,nn,po]=await Promise.all([c.status(),c.owner(),c.cosigner(),c.totalParts(),c.startHour(),c.endHour(),c.token(),c.nextNonce(),c.pendingOwner()]);
  const t=new ethers.Contract(tk,ERC,S.prov);const[sy,dc]=await Promise.all([t.symbol(),t.decimals()]);S.i={st,ow,co,sy,nn,dc:Number(dc),sh:Number(sh),eh:Number(eh),tp:Number(tp)};
  const f=x=>Number(ethers.formatUnits(x,dc)).toLocaleString('en-US',{maximumFractionDigits:6})+' '+sy;
- kv($('info'),[['Số dư thực tế',f(st[0])],['Số phần còn lại / Số phần gom',st[1]+' / '+tp],['Owner đề xuất (chờ nhận)',po==ethers.ZeroAddress?'Không':po+(po==S.acct?' <b class=ok>(ví này, có thể nhận)</b>':'')],['Owner',ow+(ow==S.acct?' <b class=ok>(ví này)</b>':' <b class=bad>(khác ví đang kết nối)</b>')],['Cosigner',co]]);
+ kv($('info'),[['Số dư thực tế',f(st[0])],['Số phần còn lại / Số phần gom',st[1]+' / '+tp],['Owner đề xuất (chờ nhận)',po==ethers.ZeroAddress?'Không':po+(sameAddress(po,S.acct)?' <b class=ok>(ví này, có thể nhận)</b>':'')],['Owner',ow+(sameAddress(ow,S.acct)?' <b class=ok>(ví này)</b>':' <b class=bad>(khác ví đang kết nối)</b>')],['Cosigner',co]]);
  $('bR').textContent='Tạo yêu cầu rút '+f(st[3]);renderWithdraw();
  }catch(e){clearInterval(S.wt);$('bR').disabled=true;$('wcd').textContent='Không thể kiểm tra trạng thái rút';say('Không đọc được hợp đồng: kiểm tra đúng mạng và địa chỉ. '+er(e),'bad')}}
 function renderWithdraw(){clearInterval(S.wt);const b=$('bR'),cd=$('wcd'),i=S.i;if(!i){b.disabled=true;cd.textContent='Chọn ví và tải thông tin hợp đồng để kiểm tra';return}
