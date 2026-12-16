@@ -12480,6 +12480,7 @@ const VN_OFFSET=7*3600*1000;
 function vnMidnightMs(now){const d=new Date(now*1000+VN_OFFSET);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-VN_OFFSET}
 function nextWindowStart(now,hour){const base=vnMidnightMs(now)+VN_OFFSET;for(let i=0;i<8;i++){const day=new Date(base+i*86400000),wd=day.getUTCDay(),t=(base+i*86400000+hour*3600000-VN_OFFSET)/1000;if(wd>=1&&wd<=5&&t>now)return t}return now+7*86400}
 function windowEnd(now,hour){return(vnMidnightMs(now)+hour*3600000)/1000}
+function withinWithdrawWindow(now,startHour,endHour){const d=new Date(now*1000+VN_OFFSET),weekday=d.getUTCDay(),hour=d.getUTCHours();return weekday>=1&&weekday<=5&&hour>=startHour&&hour<endHour}
 function countdownText(seconds){const d=Math.floor(seconds/86400),h=Math.floor(seconds%86400/3600),m=Math.floor(seconds%3600/60),s=seconds%60;return(d?d+' ngày ':'')+[h,m,s].map(x=>String(x).padStart(2,'0')).join(':')}
 function qr(el,t){const q=qrcode(0,'L');q.addData(t);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}
 const cp=t=>navigator.clipboard.writeText(t).then(()=>say('Đã sao chép','ok'),()=>say('Không sao chép được, hãy bôi đen và copy tay','bad'));
@@ -12507,12 +12508,13 @@ async function load(){if(!S.prov){$('bR').disabled=true;return say('Chưa chọn
  const f=x=>Number(ethers.formatUnits(x,dc)).toLocaleString('en-US',{maximumFractionDigits:6})+' '+sy;
  kv($('info'),[['Số dư thực tế',f(st[0])],['Số phần còn lại / Số phần gom',st[1]+' / '+tp],['Owner đề xuất (chờ nhận)',po==ethers.ZeroAddress?'Không':po+(sameAddress(po,S.acct)?' <b class=ok>(ví này, có thể nhận)</b>':'')],['Owner',ow+(sameAddress(ow,S.acct)?' <b class=ok>(ví này)</b>':' <b class=bad>(khác ví đang kết nối)</b>')],['Cosigner',co]]);
  $('bR').textContent='Tạo yêu cầu rút '+f(st[3]);renderWithdraw();
- }catch(e){clearInterval(S.wt);$('bR').disabled=true;$('wcd').textContent='Không thể kiểm tra trạng thái rút';say('Không đọc được hợp đồng: kiểm tra đúng mạng và địa chỉ. '+er(e),'bad')}}
-function renderWithdraw(){clearInterval(S.wt);const b=$('bR'),cd=$('wcd'),i=S.i;if(!i){b.disabled=true;cd.textContent='Chọn ví và tải thông tin hợp đồng để kiểm tra';return}
+ }catch(e){clearTimeout(S.wt);$('bR').disabled=true;$('wcd').textContent='Không thể kiểm tra trạng thái rút';say('Không đọc được hợp đồng: kiểm tra đúng mạng và địa chỉ. '+er(e),'bad')}}
+function renderWithdraw(){clearTimeout(S.wt);const b=$('bR'),cd=$('wcd'),i=S.i;if(!i){b.disabled=true;cd.textContent='Chọn ví và tải thông tin hợp đồng để kiểm tra';return}
  const now=Math.floor(Date.now()/1000),next=Number(i.st[5]),owner=Boolean(S.acct)&&i.ow.toLowerCase()==S.acct.toLowerCase(),hasAmount=BigInt(i.st[3])>0n,open=Boolean(i.st[4]),unlocked=next<=now;
  b.disabled=!(owner&&hasAmount&&open&&unlocked);
- let label,target;if(open&&unlocked){label='Thời gian rút còn';target=windowEnd(now,i.eh)}else{label='Mở khóa sau';target=next>now?next:nextWindowStart(now,i.sh)}
  if(!owner){cd.textContent='Ví đang kết nối không phải owner';return}if(!hasAmount){cd.textContent='Không còn tài sản để rút';return}
+ if(unlocked&&!open&&withinWithdrawWindow(now,i.sh,i.eh)){cd.textContent='Đang cập nhật trạng thái mở khóa…';S.wt=setTimeout(load,2500);return}
+ let label,target;if(open&&unlocked){label='Thời gian rút còn';target=windowEnd(now,i.eh)}else{label='Mở khóa sau';target=next>now?next:nextWindowStart(now,i.sh)}
  const tick=()=>{const left=target-Math.floor(Date.now()/1000);if(left<=0){clearInterval(S.wt);S.wt=null;load();return}cd.textContent=label+': '+countdownText(left)};tick();if(target>now)S.wt=setInterval(tick,1000)}
 
 const NAME={withdraw:'Rút 1 phần',proposeOwner:'Đề xuất owner mới',changeCosigner:'Đổi cosigner'},ct=x=>new ethers.Contract(S.addr,ABI,x||S.prov);
