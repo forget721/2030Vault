@@ -1,6 +1,6 @@
 // Service worker: ưu tiên mạng (luôn lấy bản mới nhất khi online), mất mạng thì dùng bản đã lưu.
 const C = 'vault-forex-v1';
-const FILES = ['./', 'index.html', 'ethers.min.js', 'qrcode.min.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'ethers.min.js', 'qrcode.min.js', 'jsqr.min.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(FILES)));
   self.skipWaiting();
