@@ -10,10 +10,10 @@ const TYS={withdraw:{Withdraw:[AD('to'),...T3]},proposeOwner:{ProposeOwner:[AD('
 const VAL=r=>{const b={nonce:BigInt(r.n),deadline:BigInt(r.d)};return r.f=='proposeOwner'?{newOwner:r.o,...b}:r.f=='changeCosigner'?{oldCosigner:r.s,newCosigner:r.o,...b}:{to:r.to,...b}};
 /*ENDCORE*/
 const $=i=>document.getElementById(i),LS=localStorage,S={};
-const ABI=["function status() view returns (uint256,uint256,uint256,uint256,bool,uint256)","function token() view returns (address)","function owner() view returns (address)","function cosigner() view returns (address)","function totalParts() view returns (uint8)","function startHour() view returns (uint8)","function endHour() view returns (uint8)","function unlockTime() view returns (uint64)","function nextNonce() view returns (uint256)","function pendingOwner() view returns (address)","function withdraw(uint256,uint256,bytes)","function withdrawDust()","function proposeOwner(address,uint256,uint256,bytes)","function changeCosigner(address,uint256,uint256,bytes,bytes)","function setTotalParts(uint256)","function setWindow(uint8,uint8)","function setUnlockTime(uint64)","function rescueToken(address,address,uint256)","function rescueBNB(address,uint256)","function cancelOwnerProposal()","function acceptOwnership()"];
+const ABI=["function status() view returns (uint256,uint256,uint256,uint256,bool,uint256)","function token() view returns (address)","function owner() view returns (address)","function cosigner() view returns (address)","function totalParts() view returns (uint8)","function startHour() view returns (uint8)","function endHour() view returns (uint8)","function nextNonce() view returns (uint256)","function pendingOwner() view returns (address)","function withdraw(uint256,uint256,bytes)","function withdrawDust()","function proposeOwner(address,uint256,uint256,bytes)","function changeCosigner(address,uint256,uint256,bytes,bytes)","function setTotalParts(uint256)","function setWindow(uint8,uint8)","function rescueToken(address,address,uint256)","function rescueBNB(address,uint256)","function cancelOwnerProposal()","function acceptOwnership()"];
 const ERC=["function symbol() view returns (string)","function decimals() view returns (uint8)","function balanceOf(address) view returns (uint256)","function transfer(address,uint256) returns (bool)"];
 const DEFAULT_NETWORKS=[{name:'BNB Smart Chain Mainnet',chainId:56,rpc:'https://bsc-dataseed.binance.org/',symbol:'BNB',explorer:'https://bscscan.com'},{name:'BNB Smart Chain Testnet',chainId:97,rpc:'https://data-seed-prebsc-1-s1.binance.org:8545/',symbol:'tBNB',explorer:'https://testnet.bscscan.com'}];
-const ER={'withdraw locked':'Chưa đến thời gian mở khoá rút vốn','must be in future':'Thời gian mở khoá phải ở trong tương lai','older than current unlockTime':'Không được sớm hơn thời gian mở khoá đã đặt trong hợp đồng','outside window':'Ngoài khung giờ mở','not weekday':'Hôm nay không phải thứ 2-6','already withdrawn today':'Hôm nay đã rút rồi','no balance':'Hợp đồng hết số dư','signature expired':'Chữ ký đã hết hạn','bad nonce':'Nonce không còn khớp (đã có thao tác ký khác dùng trước), hãy tạo yêu cầu mới','bad signature':'Chữ ký không hợp lệ'};
+const ER={'outside window':'Ngoài khung giờ mở','not weekday':'Hôm nay không phải thứ 2-6','already withdrawn today':'Hôm nay đã rút rồi','no balance':'Hợp đồng hết số dư','signature expired':'Chữ ký đã hết hạn','bad nonce':'Nonce không còn khớp (đã có thao tác ký khác dùng trước), hãy tạo yêu cầu mới','bad signature':'Chữ ký không hợp lệ'};
 const er=e=>{const m=e.reason||e.shortMessage||e.message||String(e);for(const k in ER)if(m.includes(k))return ER[k];return m.slice(0,220)};
 const sameAddress=(a,b)=>typeof a=='string'&&typeof b=='string'&&a.toLowerCase()==b.toLowerCase();
 let mt;function say(t,c){const m=$('msg');m.textContent=t;m.className=c||'';m.style.display='block';clearTimeout(mt);mt=setTimeout(()=>m.style.display='none',c=='bad'?15000:6000)}
@@ -22,8 +22,7 @@ const contracts=()=>{try{const list=JSON.parse(LS.fcvcs||'[]');return Array.isAr
 const customNetworks=()=>JSON.parse(LS.fcvnets||'[]'),networks=()=>[...DEFAULT_NETWORKS,...customNetworks()];
 let walletProviders=[];
 const vn=t=>new Date(Number(t)*1000).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
-const VN_OFFSET=7*3600*1000,VN_WD=['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
-function vnFull(t){const d=new Date(Number(t)*1000+VN_OFFSET),p=n=>String(n).padStart(2,'0');return p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':'+p(d.getUTCSeconds())+' '+VN_WD[d.getUTCDay()]+' '+p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()}
+const VN_OFFSET=7*3600*1000;
 function vnMidnightMs(now){const d=new Date(now*1000+VN_OFFSET);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-VN_OFFSET}
 function nextWindowStart(now,hour){const base=vnMidnightMs(now)+VN_OFFSET;for(let i=0;i<8;i++){const day=new Date(base+i*86400000),wd=day.getUTCDay(),t=(base+i*86400000+hour*3600000-VN_OFFSET)/1000;if(wd>=1&&wd<=5&&t>now)return t}return now+7*86400}
 function windowEnd(now,hour){return(vnMidnightMs(now)+hour*3600000)/1000}
@@ -35,7 +34,7 @@ function kv(el,rows){el.innerHTML=rows.map(r=>'<b>'+r[0]+'</b><span>'+r[1]+'</sp
 
 function mode(m){S.mode=m;LS.fcvm=m;for(const[id,section]of[['on','on'],['off','off'],['wallets','walletsSection']])$(section).classList.toggle('hide',m!=id);$('mOn').classList.toggle('on',m=='on');$('mOff').classList.toggle('on',m=='off');$('mWallets').classList.toggle('on',m=='wallets');if(m=='on'&&S.addr)load()}
 function renderNetworks(){const select=$('networkChoice'),current=String(S.chain||LS.fcvnet||56);select.replaceChildren(...networks().map(n=>{const o=document.createElement('option');o.value=String(n.chainId);o.textContent=n.name+' ('+n.chainId+')';return o}));select.value=current;$('removeNetworkChoice').replaceChildren(...customNetworks().map(n=>{const o=document.createElement('option');o.value=String(n.chainId);o.textContent=n.name+' ('+n.chainId+')';return o}));$('bRemoveNetwork').disabled=!customNetworks().length}
-function selectNetwork(chain){const n=networks().find(x=>Number(x.chainId)==Number(chain));if(!n)throw Error('Mạng không tồn tại');S.network=n;S.chain=Number(n.chainId);S.i=null;renderUnlockTime();renderWithdrawDust();S.prov=new ethers.JsonRpcProvider(n.rpc,{chainId:S.chain,name:n.name});LS.fcvnet=String(S.chain);renderNetworks();refreshWalletStatus();if(S.mode=='on'&&S.addr)load()}
+function selectNetwork(chain){const n=networks().find(x=>Number(x.chainId)==Number(chain));if(!n)throw Error('Mạng không tồn tại');S.network=n;S.chain=Number(n.chainId);S.i=null;renderWithdrawDust();S.prov=new ethers.JsonRpcProvider(n.rpc,{chainId:S.chain,name:n.name});LS.fcvnet=String(S.chain);renderNetworks();refreshWalletStatus();if(S.mode=='on'&&S.addr)load()}
 function saveNetwork(){try{const name=$('networkName').value.trim(),chainId=Number($('networkChain').value),rpc=$('networkRpc').value.trim(),symbol=$('networkSymbol').value.trim(),explorer=$('networkExplorer').value.trim();if(!name||!Number.isSafeInteger(chainId)||chainId<1||!symbol)throw Error('Nhập tên mạng, Chain ID hợp lệ và ký hiệu coin');const rpcUrl=new URL(rpc);if(!['http:','https:'].includes(rpcUrl.protocol))throw Error('RPC phải dùng HTTP hoặc HTTPS');if(explorer&&!['http:','https:'].includes(new URL(explorer).protocol))throw Error('Explorer phải dùng HTTP hoặc HTTPS');if(networks().some(n=>Number(n.chainId)==chainId))throw Error('Chain ID này đã có trong danh sách');const list=[...customNetworks(),{name,chainId,rpc:rpcUrl.href,symbol,explorer}];LS.fcvnets=JSON.stringify(list);$('networkName').value=$('networkChain').value=$('networkRpc').value=$('networkSymbol').value=$('networkExplorer').value='';renderNetworks();selectNetwork(chainId)}catch(e){say(er(e),'bad')}}
 function removeNetwork(){const id=Number($('removeNetworkChoice').value),list=customNetworks().filter(n=>Number(n.chainId)!=id);LS.fcvnets=JSON.stringify(list);renderNetworks();if(Number(S.chain)==id)selectNetwork(56)}
 function addWalletProvider(provider,info={}){if(!provider||walletProviders.some(x=>x.provider===provider))return;const id=info.uuid||'injected-'+walletProviders.length;walletProviders.push({provider,id,name:info?.name||provider?.name||'Ví trình duyệt'});provider.on?.('accountsChanged',a=>{if(selectedWallet()?.type=='browser'&&selectedWallet().id==id){S.account=a?.[0]||'';refreshWalletStatus().then(()=>{renderDeposit();renderWithdrawDust()})}});provider.on?.('chainChanged',()=>refreshWalletStatus());renderWalletChoices()}
@@ -50,7 +49,7 @@ async function providerForSelection(connect=true,transaction=false){const w=sele
 function discoverWalletProviders(){if(window.ethereum){const injected=window.ethereum.providers||[window.ethereum];injected.forEach((provider,index)=>addWalletProvider(provider,{uuid:provider.isMetaMask?'injected-metamask-'+index:provider.isTrust?'injected-trust-'+index:'injected-default-'+index,name:provider.isMetaMask?'MetaMask':provider.isTrust?'Trust Wallet':provider.name||'Ví trình duyệt'}))}window.addEventListener('eip6963:announceProvider',e=>addWalletProvider(e.detail.provider,e.detail.info));window.dispatchEvent(new Event('eip6963:requestProvider'));setTimeout(renderWalletChoices,300)}
 
 function clearPendingReq(){S.req=null;S.sg={};clearInterval(S.tm);$('rq').classList.add('hide');$('si').value=''}
-function resetContractView(){clearTimeout(S.wt);S.i=null;S.depositBalance=null;clearPendingReq();$('info').innerHTML='<small>Chọn mạng và ví để xem trạng thái.</small>';$('bR').textContent='Tạo yêu cầu rút';renderWithdraw();renderUnlockTime();renderWithdrawDust();renderDeposit()}
+function resetContractView(){clearTimeout(S.wt);S.i=null;S.depositBalance=null;clearPendingReq();$('info').innerHTML='<small>Chọn mạng và ví để xem trạng thái.</small>';$('bR').textContent='Tạo yêu cầu rút';renderWithdraw();renderWithdrawDust();renderDeposit()}
 function migrateContracts(){if(LS.getItem('fcvcs')!==null)return;const init=[];if(LS.fcvc&&ethers.isAddress(LS.fcvc))init.push({address:ethers.getAddress(LS.fcvc),name:''});saveContracts(init)}
 function renderContracts(){const select=$('contractChoice'),list=contracts();if(!list.length){const o=document.createElement('option');o.value='';o.textContent='Chưa có hợp đồng đã lưu';select.replaceChildren(o);$('bDelContract').disabled=true;return}const opts=list.map(c=>{const o=document.createElement('option');o.value=c.address;o.textContent=(c.name?c.name+' · ':'')+c.address;return o});const match=S.addr&&list.find(c=>sameAddress(c.address,S.addr));if(!match){const o=document.createElement('option');o.value='';o.textContent='-- Chọn hợp đồng đã lưu --';opts.unshift(o)}select.replaceChildren(...opts);select.value=match?match.address:'';$('bDelContract').disabled=!match}
 function upsertContract(address,name){const addr=ethers.getAddress(address),cleanName=(name||'').trim(),list=contracts(),idx=list.findIndex(c=>sameAddress(c.address,addr));if(idx>=0){if(cleanName)list[idx].name=cleanName;list[idx].address=addr}else list.push({address:addr,name:cleanName});saveContracts(list);return addr}
@@ -60,13 +59,11 @@ function deleteSelectedContract(){const target=$('contractChoice').value,list=co
 async function load(){if(!S.prov){$('bR').disabled=true;return say('Chưa chọn mạng','bad')}await refreshWalletStatus();S.acct=S.account;if(!ethers.isAddress(S.addr)){ $('bR').disabled=true;return say('Nhập địa chỉ hợp đồng hợp lệ','bad')}
  try{const c=new ethers.Contract(S.addr,ABI,S.prov);
  const[st,ow,co,tp,sh,eh,tk,nn,po]=await Promise.all([c.status(),c.owner(),c.cosigner(),c.totalParts(),c.startHour(),c.endHour(),c.token(),c.nextNonce(),c.pendingOwner()]);
- let ut=0,hasUnlock=true;
- try{ut=await c.unlockTime()}catch(e){ut=0;hasUnlock=false}
- const t=new ethers.Contract(tk,ERC,S.prov);const[sy,dc]=await Promise.all([t.symbol(),t.decimals()]);S.i={st,ow,co,sy,nn,dc:Number(dc),sh:Number(sh),eh:Number(eh),tp:Number(tp),tk,ut:Number(ut)};
+ const t=new ethers.Contract(tk,ERC,S.prov);const[sy,dc]=await Promise.all([t.symbol(),t.decimals()]);S.i={st,ow,co,sy,nn,dc:Number(dc),sh:Number(sh),eh:Number(eh),tp:Number(tp),tk};
  const f=x=>Number(ethers.formatUnits(x,dc)).toLocaleString('en-US',{maximumFractionDigits:6})+' '+sy;
  kv($('info'),[['Số dư thực tế',f(st[0])],['Số phần còn lại / Số phần gom',st[1]+' / '+tp],['Owner đề xuất (chờ nhận)',po==ethers.ZeroAddress?'Không':po+(sameAddress(po,S.acct)?' <b class=ok>(ví này, có thể nhận)</b>':'')],['Owner',ow+(sameAddress(ow,S.acct)?' <b class=ok>(ví này)</b>':' <b class=bad>(khác ví đang kết nối)</b>')],['Cosigner',co]]);
- $('bR').textContent='Tạo yêu cầu rút '+f(st[3]);renderWithdraw();renderUnlockTime();renderWithdrawDust();await refreshDeposit();
- }catch(e){clearTimeout(S.wt);S.i=null;S.depositBalance=null;$('info').innerHTML='<small>Không đọc được trạng thái hợp đồng.</small>';renderUnlockTime();renderWithdrawDust();renderDeposit();$('bR').disabled=true;$('wcd').textContent='Không thể kiểm tra trạng thái rút';say('Không đọc được hợp đồng: kiểm tra đúng mạng và địa chỉ. '+er(e),'bad')}}
+ $('bR').textContent='Tạo yêu cầu rút '+f(st[3]);renderWithdraw();renderWithdrawDust();await refreshDeposit();
+ }catch(e){clearTimeout(S.wt);S.i=null;S.depositBalance=null;$('info').innerHTML='<small>Không đọc được trạng thái hợp đồng.</small>';renderWithdrawDust();renderDeposit();$('bR').disabled=true;$('wcd').textContent='Không thể kiểm tra trạng thái rút';say('Không đọc được hợp đồng: kiểm tra đúng mạng và địa chỉ. '+er(e),'bad')}}
 function renderWithdraw(){clearTimeout(S.wt);const b=$('bR'),cd=$('wcd'),i=S.i;if(!i){b.disabled=true;cd.textContent='Chọn ví và tải thông tin hợp đồng để kiểm tra';return}
  const now=Math.floor(Date.now()/1000),next=Number(i.st[5]),owner=Boolean(S.acct)&&i.ow.toLowerCase()==S.acct.toLowerCase(),hasAmount=BigInt(i.st[3])>0n,open=Boolean(i.st[4]),unlocked=next<=now;
  b.disabled=!(owner&&hasAmount&&open&&unlocked);
@@ -151,31 +148,6 @@ $('bR').onclick=()=>mkReq('withdraw');$('depAmount').addEventListener('input',()
 $('bP').onclick=readReq;$('qR').onclick=()=>scan(t=>{$('ri').value=t;readReq()});$('bG').onclick=doSign;$('cO').onclick=()=>cp($('out').value);$('cWA').onclick=()=>{const r=wallets().find(w=>w.id==$('ws').value);if(r)cp(r.address);else say('Chưa chọn ví','bad')};
 $('bN').onclick=()=>nw('new');$('bI').onclick=()=>nw('imp');$('bOk').onclick=okW;$('bD').onclick=delW;$('bB').onclick=()=>{$('nw').classList.add('hide');$('imp').value=$('p1').value=$('p2').value='';clearBackupReveal();$('backupPanel').classList.toggle('hide')};$('bShowEnc').onclick=showEncryptedBackup;$('bShowKey').onclick=showPrivateKeyWithPasswordDialog;$('bCopy').onclick=copyBackup;$('bScanBackup').onclick=()=>scan(t=>{$('imp').value=t});$('ws').onchange=()=>{LS.fcva=$('ws').value;clearBackupReveal()};
 $('bDownloadQr').onclick=downloadBackupQr;
-function parseVnDateAtHour(dateStr,hour){
- const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr||'');if(!m)return null;
- const y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]),chk=new Date(Date.UTC(y,mo-1,d));
- if(chk.getUTCFullYear()!==y||chk.getUTCMonth()!==mo-1||chk.getUTCDate()!==d)return null;
- return Math.floor(Date.UTC(y,mo-1,d,hour,0,0)/1000)-7*3600;
-}
-function validateUnlockDate(){
- const i=S.i;if(!i)return{ok:false,err:'Hãy tải thông tin hợp đồng trước'};
- const raw=$('ulDate').value;if(!raw)return{ok:false,err:''};
- const ts=parseVnDateAtHour(raw,i.sh);if(ts==null)return{ok:false,err:'Ngày không hợp lệ'};
- const now=Math.floor(Date.now()/1000);
- if(ts<=now)return{ok:false,err:'Thời gian mở khoá ('+vnFull(ts)+' giờ VN) đang ở trong quá khứ'};
- if(i.ut>0&&ts<i.ut)return{ok:false,err:'Không được sớm hơn thời gian mở khoá đã đặt trong hợp đồng ('+vnFull(i.ut)+' giờ VN)'};
- return{ok:true,ts};
-}
-function renderUnlockTime(){
- const info=$('ulInfo'),msg=$('ulMsg'),btn=$('aUl'),i=S.i;
- if(!i){info.innerHTML='<small>Đang chờ trạng thái hợp đồng</small>';msg.textContent='';msg.className='';btn.disabled=true;return}
- const now=Math.floor(Date.now()/1000);
- info.innerHTML=i.ut>0?'<small>Mốc mở khoá hiện tại: <b>'+vnFull(i.ut)+'</b> (giờ VN)'+(i.ut>now?' <span class="bad">(đang khoá)</span>':' (đã qua)')+'</small>':'<small>Mốc mở khoá hiện tại: chưa đặt (mặc định 0)</small>';
- const v=validateUnlockDate();
- if(!$('ulDate').value){msg.textContent='Chọn ngày mới để mở khoá lúc '+i.sh+':00 (giờ VN).';msg.className='';btn.disabled=true;return}
- if(!v.ok){msg.textContent=v.err;msg.className='bad';btn.disabled=true;return}
- msg.textContent='Sẽ cập nhật mở khoá từ: '+vnFull(v.ts)+' (giờ VN)';msg.className='ok';btn.disabled=false;
-}
 function renderWithdrawDust(){
  const info=$('dustInfo'),btn=$('aDust'),i=S.i;
  if(!i){info.innerHTML='<small>Đang chờ trạng thái hợp đồng</small>';btn.textContent='Rút ... USDT';btn.disabled=true;return}
@@ -186,9 +158,6 @@ function renderWithdrawDust(){
  else if(balance>=limit)info.textContent='Chỉ có thể rút hết khi số dư dưới 33 USDT.';
  else info.textContent='Có thể rút hết số dư hiện tại: '+formatToken(balance,i.dc,i.sy)+'.';
 }
-$('ulDate').addEventListener('input',renderUnlockTime);
-$('ulDate').addEventListener('change',renderUnlockTime);
-$('aUl').onclick=()=>{const v=validateUnlockDate();if(!v.ok)return say(v.err||'Chọn ngày mở khoá hợp lệ','bad');adm('setUnlockTime',[BigInt(v.ts)],'Đặt thời gian mở khoá từ '+vnFull(v.ts)+' (giờ VN)?\n(Sau khi đặt sẽ không thể đổi về mốc sớm hơn)')};
 $('aDust').onclick=()=>{const i=S.i;if(!i)return say('Tải thông tin hợp đồng trước','bad');const balance=BigInt(i.st[0]),limit=33n*10n**BigInt(i.dc);if(balance>=limit)return say('Chỉ có thể rút hết khi số dư dưới 33 USDT.','bad');adm('withdrawDust',[],'Rút hết '+formatToken(balance,i.dc,i.sy)+' khỏi hợp đồng?')};
 $('aTp').onclick=()=>adm('setTotalParts',[BigInt($('tp').value||0)],'Đặt số phần = '+$('tp').value+'?\n(Còn vốn thì chỉ được tăng)');
 $('aWi').onclick=()=>adm('setWindow',[+$('h1').value,+$('h2').value],'Đặt khung giờ '+$('h1').value+'h–'+$('h2').value+'h (giờ VN)?');
